@@ -1,7 +1,6 @@
 {
   "name": "dsh-solid-preset",
   "version": "1.0.0",
-  "private": true,
   "description": "Craftsmanship — SOLID and clean code agent preset for DSH.",
   "dsh": {
     "bundle": {
