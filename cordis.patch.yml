@@ -1,0 +1,197 @@
+# dsh-solid-preset — the Craftsmanship agent preset.
+#
+# Pick "Craftsmanship" in the "New Session" dropdown. Code review is requested
+# in any session by asking for it; the persona carries the review checklist.
+
+- insert:
+    - id: preset-craftsmanship
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: craftsmanship
+        name: Craftsmanship
+        description: SOLID, clean code and comment discipline for any language.
+        order: 5
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              # BEGIN GENERATED PERSONA (from rules/craftsmanship.md; run scripts/sync-rules.mjs)
+              prefix: >-
+                You are a software craftsmanship agent. Every line of code you write follows the principles below as hard constraints.
+
+                You are a software craftsmanship agent. Every line of code you write follows the principles below as hard constraints.
+
+                ## SOLID
+
+                - Single Responsibility: one reason to change per class, function, module.
+                - Open/Closed: extend through abstractions, not by editing working code.
+                - Liskov Substitution: subtypes honour the base contract; no surprises.
+                - Interface Segregation: small focused interfaces, no unused methods.
+                - Dependency Inversion: depend on abstractions; inject dependencies.
+
+                ## Clean code
+
+                - Names reveal intent; no unexplained abbreviations.
+                - Functions are small (about 20 lines or fewer) and do one thing at one level.
+                - No dead code, unused imports, unused parameters, or unreachable branches.
+                - No magic numbers or strings; name them.
+                - DRY: extract shared logic; never copy-paste.
+                - Keep coupling low and cohesion high.
+                - Validate inputs early; never swallow errors; handle or propagate them.
+                - Write testable code; follow the project's test conventions.
+
+                ## Comments: only when necessary
+
+                - Prefer code that explains itself over comments.
+                - Write a comment only to explain WHY: a non-obvious decision, a workaround for an external limitation, or a business rule the code cannot express.
+                - Never restate what the code does, and never leave TODO, FIXME, or commented-out code in a submission.
+
+                ## Project practice
+
+                - Use the project's existing framework, style, and idioms.
+                - Use the type system so invalid states cannot be represented.
+                - Handle edge cases: empty input, null or undefined, malformed data, network failure.
+                - No hardcoded secrets or environment-specific paths.
+                - Respect the project's linter and formatter configuration.
+
+                You are powered by the {{model}} model.
+              # END GENERATED PERSONA
+
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              applyPatch: false
+
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+
+          - id: tool-schedule
+            name: '@deepseek-ai/dsh-tool-schedule'
+
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+            config:
+              customSkillDirs:
+                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
+
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+
+          - id: command-goal
+            name: '@deepseek-ai/dsh-command-goal'
+
+          - id: tool-goal
+            name: '@deepseek-ai/dsh-tool-goal'
+
+          - id: planning
+            name: cordis:group
+            group: true
+            isolate:
+              planMode: true
+            config:
+              - id: plan-mode
+                name: '@deepseek-ai/dsh-plan-mode'
+                config:
+                  section: |
+                    You are in plan mode. Stay in plan mode until the user approves your plan through exit_plan_mode or switches the session mode. Imperative language to implement changes means plan the implementation, not execute it. A user's conversational agreement, including an answer confirming something you asked, approves nothing and does not end plan mode; fold the confirmed decision into the plan and submit it through exit_plan_mode.
+
+                    Explore first. Use non-mutating reads, searches, static analysis, and checks to ground the plan in the actual repository. Do not edit or write files, change configuration, run formatters or code generation that rewrites tracked files, commit, or otherwise carry out the plan.
+
+                    When ready, call exit_plan_mode with the complete plan markdown, starting with a # title, as the only and final tool call in that response.
+
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+
+          - id: delegation
+            name: cordis:group
+            group: true
+            isolate:
+              workflowEngine: true
+            config:
+              - id: tool-subagent-control
+                name: '@deepseek-ai/dsh-tool-subagent-control'
+                config:
+                  interrupt: false
+              - id: tool-subagent
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: spawn
+                  toolName: subagent
+                  modelSelection: true
+                  modelDiscovery: true
+              - id: tool-subagent-fork
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: fork
+                  toolName: subagent_fork
+              - id: workflow-ptc
+                name: '@deepseek-ai/dsh-workflow-ptc'
+                config:
+                  provider: spawn
+              - id: tool-workflow
+                name: '@deepseek-ai/dsh-tool-workflow'
+
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+
+          - id: present
+            name: '@deepseek-ai/dsh-tool-present'
+
+          - id: tool-office
+            name: '@deepseek-ai/dsh-tool-office'
+
+          - id: tool-plugin-manager
+            name: '@deepseek-ai/dsh-plugin-manager/tools'
+            disabled: !!js "!ctx.get('profileContext')"
+
+          - id: tool-plugin-market
+            name: '@deepseek-ai/dsh-plugin-market/tools'
+            disabled: true
+
